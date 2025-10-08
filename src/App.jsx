@@ -3,7 +3,7 @@ import Search from "./components/Search.jsx";
 import Spinner from "./components/Spinner.jsx";
 import MovieCard from "./components/MovieCard.jsx";
 import { useDebounce } from "react-use";
-import { updateSearchCount } from "./appwrite.js";
+import { updateSearchCount, getTrendingMovies } from "./appwrite.js";
 const API_BASE_URL = "https://api.themoviedb.org/3";
 const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
 const API_OPTIONS = {
@@ -19,6 +19,7 @@ const App = () => {
   const [moeviesList, setMoviesList] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+  const [trendingMovies, setTrendingMovies] = useState([]);
 
  useDebounce(() => setDebouncedSearchTerm(searchTerm), 500, [searchTerm])
   const fetchMovies = async (query = "") => {
@@ -53,9 +54,21 @@ const App = () => {
       setIsLoading(false);
     }
   };
+  const loadTrendingMovies = async () => {
+    try{
+      console.log("Loading trending movies");
+      const movies = await getTrendingMovies();
+      setTrendingMovies(movies);
+    } catch (error) {
+      console.error("Error fetching trending movies:", error);
+    }
+  }
   useEffect(() => {
     fetchMovies(debouncedSearchTerm);
   }, [debouncedSearchTerm]);
+  useEffect(() => {
+    loadTrendingMovies();
+  }, [])
   return (
     <main>
       <div className="wrapper">
@@ -65,9 +78,22 @@ const App = () => {
             Find <span>Movies</span> to Enjoy
           </h1>
           <Search searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
-        </header>
+        </header>{trendingMovies.length > 0 && (
+          <section className="trending">
+            <ul>
+              {trendingMovies.map((movie, index) => (
+                <li key={movie.$id}>
+                  <p>{index + 1}</p>
+                  <img
+                    src={movie.poster_url}
+                    alt={movie.title}/>
+                </li>
+              ))}  
+            </ul>
+          </section>
+        )}
         <section className="all-movies">
-          <h2 className="mt-[40px]">ALL Movies</h2>
+          <h2 >ALL Movies</h2>
           {isLoading ? (
             <Spinner />
           ) : errorMessage ? (
